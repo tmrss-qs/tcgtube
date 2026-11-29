@@ -15,13 +15,19 @@ nav a.on{font-weight:700}
 .filters{margin:10px 0 4px;font-size:.9rem}
 .filters a{color:var(--text);text-decoration:underline;text-decoration-skip-ink:auto;margin-right:13px;cursor:pointer}
 .filters a.on{font-weight:700;text-decoration:none;background:var(--accent);color:#fff;padding:1px 6px}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--text);margin-top:18px;flex-wrap:wrap}
+.tabs a{font-family:var(--serif);font-size:1.1rem;padding:8px 16px 7px;color:var(--text);text-decoration:none;cursor:pointer;border:1px solid transparent;border-bottom:none;margin-bottom:-1px}
+.tabs a:hover{text-decoration:underline}
+.tabs a.on{border-color:var(--text);background:var(--bg);font-weight:700}
+.tabs a span{font-family:var(--mono);font-size:.7rem;color:var(--dim);margin-left:6px;font-weight:400}
+.blurb{font-family:var(--serif);color:var(--dim);margin:16px 0 2px;font-size:.98rem}
 .count{font-family:var(--mono);font-size:.75rem;color:var(--dim);margin:10px 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:30px 20px}
 .v{cursor:pointer}
 .thumb{position:relative;aspect-ratio:16/9;border:1px solid var(--line)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block;background:var(--line)}
 .dur{position:absolute;right:5px;bottom:5px;background:rgba(17,17,17,.85);color:#fff;font-family:var(--mono);font-size:.68rem;padding:1px 5px}
-.t{font-family:var(--serif);font-size:1.02rem;line-height:1.35;margin-top:10px;text-decoration:underline;text-decoration-skip-ink:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.t{color:var(--text);font-family:var(--serif);font-size:1.02rem;line-height:1.35;margin-top:10px;text-decoration:underline;text-decoration-skip-ink:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .v:hover .t{background:var(--accent);color:#fff}
 .why{font-family:var(--serif);font-size:.86rem;color:var(--dim);margin-top:5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .m{font-family:var(--mono);font-size:.72rem;color:var(--dim);margin-top:7px}
@@ -29,28 +35,41 @@ nav a.on{font-weight:700}
 .foot{margin-top:52px;font-family:var(--mono);font-size:.75rem;color:var(--dim);border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:640px){.main{padding:10px 14px 60px}.topin{padding:0 14px}.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:22px 12px}}
 </style></head><body>
-<div class="top"><div class="topin"><div class="brand">The Vault <small>videos people actually vouch for — no algorithm, no Shorts</small></div><nav><a class="on" href="/tcg/">TCG</a><a href="/pm/">Product</a><a href="/tcg/rss.xml">RSS</a></nav></div></div>
+<div class="top"><div class="topin"><div class="brand">The Vault <small>videos people actually vouch for — no algorithm, no Shorts</small></div><nav><a class="on" href="/tcg/">TCG</a><a href="/tcg/rss.xml">RSS</a></nav></div></div>
 <div class="main">
+<div class="tabs" id="tabs"></div>
+<div class="blurb" id="blurb"></div>
 <div class="filters" id="chips"></div>
 <div class="count" id="meta"></div>
 <div class="grid" id="grid"></div>
-<div class="foot">The Vault — community-vouched TCG videos, mined from 20 years of Reddit (2005–2025). vault.tmrss.co</div>
+<div class="foot">The Vault — Learn, Play and Culture are community-vouched: mined from 20 years of Reddit (2005–2025), ranked by how many different people recommended each video. Pack openings are rarely vouched for on Reddit, so that tab is ranked by YouTube engagement (like rate × reach) across 191 opening channels. vault.tmrss.co</div>
 </div>
-<script src="data.js"></script>
+<script src="data.js?v=20261129164013"></script>
 <script>
-const TOPICS=["FAB", "General", "Lorcana", "MTG", "Pokemon", "Yu-Gi-Oh"],TYPES=["commentary", "gameplay", "learning", "other", "review", "talk"];
-let actT=new Set(),actC=new Set(),minV=0,q='';
-const chips=document.getElementById('chips'),grid=document.getElementById('grid'),meta=document.getElementById('meta');
-function mk(label,on,fn,group){const b=document.createElement('a');b.className=on?'on':'';b.textContent=label;b.onclick=()=>{fn();render()};return b}
+const BUCKETS=[["learn", "Learn the game", "How to play, rules, deckbuilding and strategy \u2014 the videos people point newcomers to."], ["openings", "Pack openings", "Booster boxes, collector boxes and breaks, ranked by how much viewers actually liked them."], ["play", "Real-life play", "Paper Magic and friends: tournament coverage, feature matches and games at the table."], ["culture", "Culture & stories", "Essays, lore, history, comedy and the moments the community never stopped talking about."]],GAMES=["MTG", "Pokemon", "Yu-Gi-Oh", "Lorcana", "FAB", "Riftbound", "One Piece", "Digimon", "Other TCG", "General"];
+let tab=(location.hash||'#learn').slice(1),actG=new Set();
+if(!BUCKETS.some(b=>b[0]===tab))tab='learn';
+const tabs=document.getElementById('tabs'),blurb=document.getElementById('blurb'),chips=document.getElementById('chips'),grid=document.getElementById('grid'),meta=document.getElementById('meta');
+function mk(label,on,fn){const b=document.createElement('a');b.className=on?'on':'';b.innerHTML=label;b.onclick=()=>{fn();render()};return b}
+function fmt(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':String(n)}
+function esc(t){return String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+window.onhashchange=()=>{const h=location.hash.slice(1);if(BUCKETS.some(b=>b[0]===h)){tab=h;actG.clear();render()}};
 function render(){
+ const inTab=DATA.filter(c=>c.bucket===tab);
+ tabs.innerHTML='';
+ BUCKETS.forEach(b=>tabs.appendChild(mk(b[1]+'<span>'+DATA.filter(c=>c.bucket===b[0]).length.toLocaleString()+'</span>',tab===b[0],()=>{tab=b[0];actG.clear();history.replaceState(null,'','#'+b[0])})));
+ blurb.textContent=BUCKETS.find(b=>b[0]===tab)[2];
  chips.innerHTML='';
- chips.appendChild(mk('everything',actT.size===0,()=>{actT.clear()}));
- TOPICS.forEach(t=>chips.appendChild(mk(t,actT.has(t),()=>{actT.has(t)?actT.delete(t):actT.add(t)})));
- chips.appendChild(mk('||',false,()=>{}));
- TYPES.forEach(t=>chips.appendChild(mk(t,actC.has(t),()=>{actC.has(t)?actC.delete(t):actC.add(t)})));
- const rows=DATA.filter(c=>(actT.size===0||actT.has(c.topic))&&(actC.size===0||actC.has(c.content_type))&&c.vouchers>=minV);
- meta.textContent=rows.length+' / '+DATA.length+' videos · sorted by vouches · Shorts excluded';
- grid.innerHTML=rows.map(c=>{const m=Math.floor(c.duration_s/60),s=String(c.duration_s%60).padStart(2,'0');return `<div class="v"><div class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/${c.video_id}/mqdefault.jpg"><span class="dur">${m}:${s}</span></div><a class="t" href="https://www.youtube.com/watch?v=${c.video_id}" target="_blank" rel="noopener">${c.title}</a><div class="why">${c.why}</div><div class="m"><b>${c.vouchers} vouches</b> · ${c.channel} · ${c.topic} · ${c.content_type}</div></div>`}).join('');
+ chips.appendChild(mk('every game',actG.size===0,()=>{actG.clear()}));
+ GAMES.filter(g=>inTab.some(c=>c.game===g)).forEach(g=>chips.appendChild(mk(g,actG.has(g),()=>{actG.has(g)?actG.delete(g):actG.add(g)})));
+ let rows=inTab.filter(c=>actG.size===0||actG.has(c.game));
+ const yt=tab==='openings';
+ if(yt)rows=rows.slice().sort((a,b)=>(b.engagement||0)-(a.engagement||0)||b.vouchers-a.vouchers);
+ meta.textContent=rows.length.toLocaleString()+' videos · '+(yt?'ranked by engagement (like rate × reach), vouched picks included':'ranked by Reddit vouches')+' · Shorts excluded';
+ grid.innerHTML=rows.slice(0,600).map(c=>{const m=Math.floor(c.duration_s/60),s=String(c.duration_s%60).padStart(2,'0');
+  const signal=c.source==='youtube'?`<b>${fmt(c.views)} views · ${(100*c.likes/c.views).toFixed(1)}% liked</b>`:`<b>${c.vouchers} vouches</b>`;
+  const why=c.why?`<div class="why">“${esc(c.why)}”</div>`:'';
+  return `<div class="v"><div class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/${c.video_id}/mqdefault.jpg"><span class="dur">${m}:${s}</span></div><a class="t" href="https://www.youtube.com/watch?v=${c.video_id}" target="_blank" rel="noopener">${esc(c.title)}</a>${why}<div class="m">${signal} · ${esc(c.channel)} · ${c.game}</div></div>`}).join('')+(rows.length>600?`<div class="m">Showing the top 600 of ${rows.length.toLocaleString()} — filter by game to dig deeper.</div>`:'');
 }
 render();
 </script></body></html>
